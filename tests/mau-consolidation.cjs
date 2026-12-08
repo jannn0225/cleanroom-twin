@@ -1,0 +1,8 @@
+const assert=require('node:assert/strict'),M=require('../dist/mau.js'),F=require('../dist/mau-fes.js');
+const original=M.defaults();original.fes.enabled=false;original.fes.regionControl=false;original.fes.stages['stage-1']={heatSource:'external',heatCOP:.95,auxPower:2};original.fes.stages['stage-2'].outletRH=97;original.chillers.high={cop:6,supply:12,return:17};
+const p=M.sanitize(JSON.parse(JSON.stringify(original)));assert.equal(p.fes.enabled,true);assert.equal(p.fes.regionControl,true);assert.equal(p.fes.stages['stage-1'].heatSource,'external');assert.equal(p.fes.stages['stage-1'].auxPower,2);assert.equal(p.fes.stages['stage-2'].outletRH,97);assert.deepEqual(p.chillers.high,original.chillers.high);
+Object.assign(p.fes,{enabled:false,regionControl:false,roomT:24,roomRH:50});M.effectivePlan(p,{length:20,width:20,height:3});assert.equal(p.fes.enabled,true);assert.equal(p.fes.regionControl,true);
+// Existing cold/heat inputs keep the same energy meaning after relocation.
+const x=p.components.find(x=>x.type==='reheat');x.control='temperature';x.setpoint=25;const room={fes:{roomT:24,roomRH:50,stages:{[x.id]:{heatSource:'electric',heatCOP:1,auxPower:2}}},air:3600};
+const electric=F.heatingLoad(room,x,null);room.fes.stages[x.id].heatSource='external';const external=F.heatingLoad(room,x,null);assert(electric.thermal>0);assert.equal(external.power,2);assert.equal(external.externalHeat,electric.thermal);assert.equal(electric.power,electric.thermal+2);
+console.log('Passed fixed-mode migration, retained heat source/COP/humidity/auxiliary settings, runtime fixed region control and unchanged heat-source conversion.');

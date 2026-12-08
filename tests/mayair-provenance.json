@@ -1,0 +1,57 @@
+{
+  "source": "https://mayairgroup.com/wp-content/uploads/2024/07/Fan-Filter-Brochure-INTLM-B-FFU-U-E-V1-R1-2403-3.pdf",
+  "sha256": "2f7c81e3edb5297f9818258529b44187eeefd8e6183a9ad870b6302d53035f2c",
+  "pdfPage": 14,
+  "printedPage": 13,
+  "extraction": [
+    {
+      "model": "mayair-f24el",
+      "drawingPressurePaths": [
+        344,
+        342
+      ],
+      "drawingPowerPath": 345,
+      "axis": {
+        "origin": 92.3844,
+        "xpercmh": 0.0629633,
+        "yzero": 543.915,
+        "y300": 419.218,
+        "pmax": 300,
+        "wmax": 160
+      }
+    },
+    {
+      "model": "mayair-f34em",
+      "drawingPressurePaths": [
+        956,
+        958
+      ],
+      "drawingPowerPath": 959,
+      "axis": {
+        "origin": 361.074,
+        "xpercmh": 0.04711966666666666,
+        "yzero": 544.383,
+        "y300": 414.374,
+        "pmax": 500,
+        "wmax": 300
+      }
+    },
+    {
+      "model": "mayair-f44eh",
+      "drawingPressurePaths": [
+        123,
+        125,
+        127
+      ],
+      "drawingPowerPath": 949,
+      "axis": {
+        "origin": 92.8957,
+        "xpercmh": 0.035479325,
+        "yzero": 721.22,
+        "y300": 591.41,
+        "pmax": 500,
+        "wmax": 400
+      }
+    }
+  ]
+}

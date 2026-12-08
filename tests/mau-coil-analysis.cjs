@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict'),A=require('../dist/mau-coil-analysis.js');
+const series=values=>values.map((value,i)=>({timestamp:`2025-01-01T0${i}:00:00+08:00`,value}));
+const rows=[{type:'precool',index:1,series:series([10,0,2])},{type:'cooling',index:2,series:series([0,9,2])}];const r=A.summarize(rows);assert.equal(r.total.peak,10);assert.equal(r.total.energy,23);assert.equal(r.stats[0].mean,4);assert.equal(r.stats[0].hours,2);assert.equal(r.monthly[0].values[0],12);assert.equal(A.summarize(rows,2).total.energy,null);rows[0].series[1].value=null;assert.equal(A.summarize(rows).total.count,2);console.log('Coil totals: simultaneous peak, zero-inclusive mean, monthly sums, filtering and missing samples passed');

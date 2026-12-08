@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const F=require('../dist/mau-fes.js'),Parts=require('../dist/mau-components.js');
+const p={fes:F.defaults(),components:Parts.defaults()};
+p.fes.roomT=22;p.fes.roomRH=55;
+F.syncControls(p);
+const b=F.boundaries(p),cool=p.components.find(x=>x.type==='cooling'),heat=p.components.find(x=>x.type==='preheat'),reheat=p.components.find(x=>x.type==='reheat');
+assert.equal(heat.control,'enthalpy');assert.equal(heat.setpoint,b.h);
+assert.equal(cool.control,'dewpoint');assert.equal(cool.setpoint,b.t);assert.equal(p.fes.stages[cool.id].outletRH,100);
+const reheatT=reheat.setpoint,oldH=heat.setpoint;
+p.fes.roomRH=50;F.syncControls(p);assert.notEqual(heat.setpoint,oldH);assert.equal(heat.setpoint,F.boundaries(p).h);assert.equal(reheat.setpoint,reheatT);
+const restored=JSON.parse(JSON.stringify(p));F.syncControls(restored);assert.deepEqual(restored,p);
+p.fes.roomT=null;F.syncControls(p);assert.equal(heat.setpoint,null);assert.equal(cool.setpoint,null);
+console.log('B links: cooling dewpoint/RH, preheat enthalpy, indoor edits, preserved reheat, persistence and invalid-state clearing passed.');

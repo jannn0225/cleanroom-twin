@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),C=require('../dist/data-comparison.js');
+const systems=[{id:'a',name:'A',power:10,ready:true},{id:'b',name:'B',power:0,ready:true},{id:'c',name:'C',power:100,ready:false}];
+const s={hours:100,tariff:4,carbon:.5,period:'month'};let m=C.model(s,systems);
+assert.equal(m.completed,2);assert.equal(m.energy,1000);assert.equal(m.cost,4000);assert.equal(m.emissions,500);assert.equal(m.rows[1].energy,0);assert.equal(m.rows[2].energy,null);
+m=C.model({...s,hours:null},systems);assert.equal(m.energy,null);assert.equal(m.power,10);
+m=C.model({...s,tariff:0,carbon:0},systems);assert.equal(m.cost,0);assert.equal(m.emissions,0);
+m=C.model({...s,tariff:null},systems);assert.equal(m.cost,null);
+m=C.model(s,systems.map(r=>({...r,ready:false})));assert.equal(m.energy,null);
+const rows=C.exportRows(s,systems);assert.equal(rows[7][2],0);assert.equal(rows[8][2],'');assert.equal(rows[6][6],100);
+console.log('Comparison common period, totals, unknown vs zero, rates, shares and CSV passed');

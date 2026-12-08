@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict'),F=require('../dist/mau-fes.js'),Fan=require('../dist/mau-fan.js'),M=require('../dist/mau.js'),Parts=require('../dist/mau-components.js');
+const near=(a,b,t=1e-6)=>assert(Math.abs(a-b)<t,`${a} != ${b}`);
+// Independent handbook psychrometric reference at 25 C/50%.
+const a=F.air(25,50);near(a.w,.0099,.0001);near(a.h,50.4,.2);near(a.v,.858,.003);
+const p={fes:F.defaults(),air:3600,chillers:{high:{cop:5},low:{cop:4}},components:[],outdoorTemperature:30,outdoorRH:70};
+p.fes.roomT=24;p.fes.roomRH=50;const coil=Parts.create('cooling','c');coil.control='temperature';coil.setpoint=15;const precool=Parts.create('precool','pc');precool.setpoint=18;p.fes.stages.pc={outletRH:100};p.components=[coil,precool];p.fes.stages.c={outletRH:95};let r=F.calculate(p);assert(r.ready);const inlet=F.air(30,70),outlet=F.air(15,95);near(r.power,F.coolingLoad(p,coil,{temperature:30,rh:70}).power+F.coolingLoad(p,precool,{temperature:30,rh:70}).power);assert(r.rows[0].outlet.w<inlet.w);
+// Heating keeps humidity ratio, and must not cool air above the target.
+const heat=Parts.create('reheat','h');heat.setpoint=25;p.components=[coil,heat,precool];p.fes.stages.h={heatSource:'electric',heatCOP:1};r=F.calculate(p);assert(r.ready);near(r.rows[1].inlet.w,r.rows[1].outlet.w);assert(r.rows[1].thermal>0);heat.setpoint=5;near(F.calculate(p).rows[1].thermal,0);
+// Water washer stays at constant enthalpy; steam adds 2675.44 kJ/kg.
+const humid=Parts.create('humidifier','u');let b=F.stage(humid,{targetRH:90,auxPower:0},F.air(30,30),3600,p);near(b.inlet.h,b.outlet.h);assert(b.water>0);assert.equal(b.power,0);humid.humidityMethod='steam';b=F.stage(humid,{steamSource:'external',feedWaterT:20,auxPower:0},F.air(20,20),3600,p);assert(b.water>0);assert(b.externalHeat>0);assert.equal(b.power,0);
+// FES fan: 3600 m3/h *1000Pa / 50% =2 kW; same humidity and expected rise.
+const fan=Parts.create('fan','f');b=F.stage(fan,{pressure:1000,totalEfficiency:50},a,3600,p);near(b.power,2);near(b.outlet.t-a.t,2*a.v/1.006);near(b.outlet.w,a.w);
+// Synthetic fixture is test-only; no fabricated manufacturer data in app.
+const model={id:'test',brand:'test',model:'fixture',source:'test',csv:'RPM,CMH,Pa,W\n1000,1000,1000,800\n1000,3000,200,1000\n1200,1000,1400,1200\n1200,3000,600,1500'};r=Fan.solve(model,{rpm:1000,pressure:600,count:2});near(r.q,2000);near(r.w,900);near(r.power,1.8);near(r.totalFlow,4000);r=Fan.solve(model,{rpm:1100,pressure:800,count:1});near(r.q,2000);near(r.w,1125);assert(Fan.solve(model,{rpm:900,pressure:500,count:1}).error);assert(Fan.solve(model,{rpm:1000,pressure:1500,count:1}).error);assert(Fan.solve(model,{rpm:1000,pressure:500,count:1.1}).error);assert.throws(()=>Fan.parse('1000,1000,500,1\n1000,2000,100,1'));
+// Curve model controls flow and is counted once, with no efficiency division.
+p.components=[fan];p.fanCatalog=[model];p.fes.stages.f={fanMode:'curve',model:'test',rpm:1000,pressure:600,count:2};r=F.calculate(p);assert(r.ready);near(r.power,1.8);near(r.flow,4000);
+// Persistence, per-hour averaging, missing-data blocking and total consistency.
+const mp=M.defaults();Object.assign(mp,p);mp.fes.source='history';mp.fes.weather=[{timestamp:'2025-01-01T01:00:00+08:00',temperature:20,rh:50},{timestamp:'2025-01-01T02:00:00+08:00',temperature:30,rh:70}];let saved=M.sanitize(JSON.parse(JSON.stringify(mp)));assert.equal(saved.fanCatalog[0].csv,model.csv);assert.equal(saved.fes.weather.length,2);r=M.results(saved,{cleanroomDimensions:{length:20,width:20,height:3},hours:100,tariff:4,carbon:.5});near(r.energy,180);near(r.cost,720);near(r.emissions,90);near(r.power,r.rows.reduce((s,x)=>s+x.power,0));saved.fes.weather[1].rh=null;assert(!F.calculate({...saved,air:3600}).ready);
+console.log('FES core and fan curve: thermodynamics, process gates, load/electric boundary, fan heat, curve interpolation/range validation, hourly results and saved-project persistence passed.');
