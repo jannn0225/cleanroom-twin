@@ -1,3 +1,0 @@
-import http from 'node:http';import {readFile} from 'node:fs/promises';
-const source=await readFile('dist/server/index.js','utf8'),worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
-http.createServer(async(req,res)=>{try{const request=new Request('http://'+req.headers.host+req.url,{method:req.method,headers:req.headers});const r=await worker.fetch(request,{}, {waitUntil:p=>p.catch(()=>{})});res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));}catch{res.writeHead(500);res.end('Preview request failed');}}).listen(Number(process.env.PORT||4173),'0.0.0.0');
